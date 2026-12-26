@@ -2,7 +2,7 @@
 
 Agent skill that strips long base64 payloads (embedded images and files) from log files using a reusable Python script.
 
-Any field `fieldName=<base64>` whose value is at least 100 characters long (configurable) is treated as encoded binary content and replaced by a short literal marker (default: `<base64 file>`), preserving the field name. The original files are **never modified**: the cleaned copy is written next to each file with a `_no_base64` suffix.
+Any field in `key=value` or JSON `"key": "value"` form whose value is at least 100 characters long (configurable) is treated as encoded binary content and replaced by a short literal marker (default: `<base64 file>`), preserving the field name (cleaned JSON stays valid). The original files are **never modified**: the cleaned copy is written next to each file with a `_no_base64` suffix.
 
 Skill name: `strip-base64-logs`. Works with any compatible agent — OpenCode, Claude Code, Codex, Cursor, Windsurf and [70+ more](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) — through the [skills CLI](https://github.com/vercel-labs/skills) / [skills.sh](https://skills.sh).
 

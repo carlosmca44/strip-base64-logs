@@ -1,6 +1,6 @@
 ---
 name: strip-base64-logs
-description: Strip long base64 payloads (embedded images/files) from log files, replacing each value with a short marker while preserving field names and line counts. Use when log files are huge because of base64 blobs, or when the user asks to clean, strip, or remove base64 content from logs to make them readable or smaller.
+description: Strip long base64 payloads (embedded images/files) from log files in key=value or JSON format, replacing each value with a short marker while preserving field names, line counts and JSON validity. Use when log files are huge because of base64 blobs, or when the user asks to clean, strip, or remove base64 content from logs to make them readable or smaller.
 ---
 
 # Strip Base64 from Log Files
@@ -48,10 +48,14 @@ python3 scripts/strip_base64.py app_logs.txt --marker '<b64>'
 
 ## How it works
 
-- **Detection**: any field `fieldName=<value>` whose value is a base64-like
-  string (`A–Z`, `a–z`, `0–9`, `+`, `/`, with optional `==` padding) and at
-  least `--min-length` characters long (e.g. fields like `image=`,
-  `attachment=` or `document=`).
+- **Detection**: any field whose value is a base64-like string (`A–Z`,
+  `a–z`, `0–9`, `+`, `/`, with optional `==` padding) and at least
+  `--min-length` characters long. Both `field=value` and JSON
+  `"field": "value"` forms are matched (e.g. `image=`, `attachment=`,
+  `document=`); field names may contain letters, digits, `_`, `-` and `.`.
+- **JSON stays valid**: the opening quote is kept in the replacement, so
+  `"field": "/9j/4AAQ..."` becomes `"field": "<base64 file>"` and the
+  document still parses as JSON.
 - **Replacement**: the value is replaced by the marker; the field name and
   the `=` are preserved.
 - **Binary (byte-level) I/O**: the rest of the log is copied byte for byte,

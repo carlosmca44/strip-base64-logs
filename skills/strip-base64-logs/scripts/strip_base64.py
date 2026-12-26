@@ -5,10 +5,11 @@ strip_base64.py
 
 Strips long base64 payloads (embedded images/files) from log files.
 
-Any field `fieldName=<value>` whose value is a base64-like string of at
-least --min-length characters (default 100) is treated as encoded binary
-content (images, attachments, etc.) and its value is replaced by a short
-literal marker (default: `<base64 file>`), preserving the field name.
+Any field in `fieldName=<value>` or JSON `"fieldName": "<value>"` form
+whose value is a base64-like string of at least --min-length characters
+(default 100) is treated as encoded binary content (images, attachments,
+etc.) and its value is replaced by a short literal marker (default:
+`<base64 file>`), preserving the field name (cleaned JSON stays valid).
 
 The original file is NEVER modified. The cleaned copy is written next to
 it with a `_no_base64` suffix (configurable with --suffix), in the same
@@ -34,12 +35,20 @@ DEFAULT_SUFFIX = "_no_base64"
 
 
 def build_pattern(min_length: int) -> re.Pattern:
-    """Field name (alphanumeric identifier) followed by "=" and a base64
-    value of at least `min_length` characters (includes the optional
-    "==" padding). Any field with a value that long is safely
-    base64-encoded binary content (images, files, etc.)."""
+    """Field name followed by "=" (key=value) or by '": "' (JSON) and a
+    base64 value of at least `min_length` characters (includes the
+    optional "==" padding). Any field with a value that long is safely
+    base64-encoded binary content (images, files, etc.).
+
+    Group 1 keeps the field name and its separator so the replacement can
+    preserve them; in JSON, group 1 includes the opening quote, so the
+    cleaned value stays quoted and the JSON remains valid. Field names
+    may contain letters, digits, "_", "-" and "."."""
     return re.compile(
-        rb"([A-Za-z_][A-Za-z0-9_]*=)([A-Za-z0-9+/]{%d,}={0,2})" % min_length
+        (
+            rb'([A-Za-z_][A-Za-z0-9_.-]*=|"[A-Za-z_][A-Za-z0-9_.-]*"\s*:\s*"\s*)'
+            rb'([A-Za-z0-9+/]{%d,}={0,2})'
+        ) % min_length
     )
 
 
